@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AJW 블로그 초안 자동생성기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f5f4f0; --surface: #ffffff; --sidebar: #fafaf8;
+    --border: #e2e0d8; --border-strong: #c8c5bb;
+    --text-primary: #1a1917; --text-secondary: #6b6860; --text-muted: #9b9890;
+    --accent: #2563eb; --accent-bg: #eff6ff; --accent-text: #1d4ed8;
+    --success: #16a34a; --success-bg: #f0fdf4; --success-text: #15803d;
+    --danger-bg: #fef2f2; --danger-border: #fecaca; --danger-text: #dc2626;
+    --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
+    --font: 'Noto Sans KR', sans-serif; --mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text-primary); min-height: 100vh; display: flex; flex-direction: column; }
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .header-logo-mark { width: 28px; height: 28px; background: var(--text-primary); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .header-logo-mark span { color: #fff; font-size: 11px; font-weight: 700; }
+  .header-title { font-size: 15px; font-weight: 700; }
+  .header-sub { font-size: 12px; color: var(--text-muted); }
+  .layout { display: grid; grid-template-columns: 280px 1fr; flex: 1; overflow: hidden; min-height: calc(100vh - 56px); }
+  .sidebar { background: var(--sidebar); border-right: 1px solid var(--border); padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+  .sidebar-section-title { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+  select, input[type=text], textarea { font-family: var(--font); font-size: 13px; background: var(--surface); color: var(--text-primary); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; width: 100%; outline: none; transition: border-color 0.15s; }
+  select:focus, input[type=text]:focus, textarea:focus { border-color: var(--accent); }
+  select:disabled { opacity: 0.45; cursor: not-allowed; background: var(--bg); }
+  textarea { resize: none; }
+  .search-notice { background: var(--accent-bg); border: 1px solid #bfdbfe; border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; color: var(--accent-text); display: flex; align-items: flex-start; gap: 8px; line-height: 1.5; }
+  .tone-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tone-btn { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 4px; font-size: 12px; color: var(--text-secondary); cursor: pointer; text-align: center; font-family: var(--font); transition: all 0.15s; }
+  .tone-btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
+  .tone-btn.active { background: var(--text-primary); color: #fff; border-color: var(--text-primary); font-weight: 500; }
+  .tag-input-wrap { display: flex; flex-wrap: wrap; gap: 5px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 8px; min-height: 60px; align-content: flex-start; cursor: text; transition: border-color 0.15s; }
+  .tag-input-wrap:focus-within { border-color: var(--accent); }
+  .tag { display: inline-flex; align-items: center; gap: 4px; background: var(--accent-bg); color: var(--accent-text); font-size: 11px; padding: 3px 8px; border-radius: 99px; font-weight: 500; }
+  .tag button { background: none; border: none; color: var(--accent-text); cursor: pointer; font-size: 14px; padding: 0; line-height: 1; }
+  .tag-text-input { border: none; outline: none; font-size: 12px; background: transparent; color: var(--text-primary); min-width: 80px; flex: 1; padding: 2px 0; font-family: var(--font); }
+  .generate-btn { background: var(--text-primary); color: #fff; border: none; border-radius: var(--radius-md); padding: 12px; font-size: 13px; font-weight: 700; cursor: pointer; width: 100%; font-family: var(--font); display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: auto; transition: opacity 0.15s; }
+  .generate-btn:hover { opacity: 0.85; }
+  .generate-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .editor-area { display: flex; flex-direction: column; background: var(--surface); overflow: hidden; }
+  .editor-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; gap: 8px; }
+  .tab-bar { display: flex; gap: 2px; }
+  .tab { padding: 6px 14px; font-size: 12px; color: var(--text-secondary); border-radius: var(--radius-sm); cursor: pointer; background: none; border: none; font-family: var(--font); transition: all 0.15s; font-weight: 500; }
+  .tab:hover { background: var(--bg); color: var(--text-primary); }
+  .tab.active { background: var(--text-primary); color: #fff; }
+  .toolbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tool-btn { background: none; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 10px; font-size: 12px; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 5px; font-family: var(--font); transition: all 0.15s; white-space: nowrap; }
+  .tool-btn:hover { background: var(--bg); color: var(--text-primary); border-color: var(--border-strong); }
+  .debug-box { margin: 12px 20px 0; background: var(--danger-bg); border: 1px solid var(--danger-border); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 12px; color: var(--danger-text); font-family: var(--mono); line-height: 1.6; word-break: break-all; }
+  .debug-label { font-size: 11px; font-weight: 700; margin-bottom: 4px; font-family: var(--font); }
+  .editor-scroll { flex: 1; overflow-y: auto; padding: 28px; display: flex; flex-direction: column; }
+  .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--text-muted); padding: 60px 0; }
+  .empty-state svg { width: 48px; height: 48px; opacity: 0.3; }
+  .empty-state p { font-size: 14px; text-align: center; line-height: 1.7; }
+  .loading-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 60px 0; }
+  .spinner { width: 30px; height: 30px; border: 2.5px solid var(--border); border-top-color: var(--text-primary); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 14px; color: var(--text-secondary); font-weight: 500; }
+  .loading-step { font-size: 12px; color: var(--text-muted); }
+  .draft-content { display: flex; flex-direction: column; }
+  .draft-section { margin-bottom: 22px; }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .section-label { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; display: flex; align-items: center; gap: 6px; }
+  .regen-btn { background: none; border: 1px solid var(--border); padding: 4px 8px; border-radius: var(--radius-sm); font-size: 11px; color: var(--text-muted); cursor: pointer; font-family: var(--font); display: flex; align-items: center; gap: 4px; transition: all 0.15s; }
+  .regen-btn:hover { border-color: var(--border-strong); color: var(--text-secondary); background: var(--bg); }
+  .section-divider { height: 1px; background: var(--border); margin: 4px 0 22px; }
+  .title-input { font-size: 24px; font-weight: 700; border: none; outline: none; background: transparent; color: var(--text-primary); width: 100%; padding: 4px 0; font-family: var(--font); border-bottom: 2px solid transparent; transition: border-color 0.15s; }
+  .title-input:focus { border-bottom-color: var(--border); }
+  .summary-box { background: var(--bg); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13px; color: var(--text-secondary); line-height: 1.75; border: none; outline: none; width: 100%; font-family: var(--font); resize: none; min-height: 70px; }
+  .body-editor { font-size: 14px; line-height: 1.9; color: var(--text-primary); border: none; outline: none; background: transparent; width: 100%; min-height: 280px; resize: none; font-family: var(--font); }
+  .char-count { font-size: 11px; color: var(--text-muted); text-align: right; margin-top: 6px; font-family: var(--mono); }
+  .hashtag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hashtag { background: var(--bg); color: var(--text-secondary); font-size: 12px; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--border); font-weight: 500; }
+  .cat-badge { display: inline-block; background: var(--accent-bg); color: var(--accent-text); font-size: 11px; padding: 3px 10px; border-radius: 99px; font-weight: 700; margin-bottom: 10px; }
+  .web-badge { display: inline-flex; align-items: center; gap: 4px; background: var(--success-bg); color: var(--success-text); font-size: 11px; padding: 3px 10px; border-radius: 99px; font-weight: 700; margin-bottom: 10px; margin-left: 6px; }
+  .sources-box { background: var(--bg); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--border); }
+  .source-item { display: flex; flex-direction: column; gap: 3px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .source-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .source-title { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+  .source-url { font-size: 11px; color: var(--accent); word-break: break-all; font-family: var(--mono); }
+  .source-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+  .preview-scroll { flex: 1; overflow-y: auto; padding: 36px 48px; }
+  .preview-article { max-width: 680px; }
+  .preview-article h1 { font-size: 26px; font-weight: 700; margin-bottom: 18px; line-height: 1.4; }
+  .preview-article .summary-lead { font-size: 15px; color: var(--text-secondary); border-left: 3px solid var(--border-strong); padding-left: 16px; margin-bottom: 24px; line-height: 1.75; }
+  .preview-article .body-text { font-size: 15px; line-height: 1.95; white-space: pre-wrap; }
+  .preview-article .hashtags { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .status-bar { padding: 8px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-muted); background: var(--sidebar); flex-shrink: 0; font-family: var(--mono); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); display: inline-block; margin-right: 6px; }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--text-primary); color: #fff; padding: 10px 18px; border-radius: var(--radius-md); font-size: 13px; font-weight: 500; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 100; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="toast" id="toast">복사 완료!</div>
+
+<header class="header">
+  <div class="header-logo-mark"><span>AJW</span></div>
+  <span class="header-title">블로그 초안 자동생성기</span>
+  <span class="header-sub">AI-powered</span>
+</header>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section-title">포스팅 설정</div>
+    <div class="form-group">
+      <div class="form-label">대분류</div>
+      <select id="mainCat" onchange="updateSubCat()">
+        <option value="">카테고리 선택</option>
+        <option value="fttx">FTTX 솔루션</option>
+        <option value="copper">COPPER 솔루션</option>
+        <option value="lan">LAN 솔루션</option>
+        <option value="ajwinside">AJW 인사이드</option>
+        <option value="ajwproduct">AJW 제품</option>
+        <option value="about">About 통신</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <div class="form-label">소분류</div>
+      <select id="subCat" disabled onchange="checkWebSearch()">
+        <option value="">대분류를 먼저 선택하세요</option>
+      </select>
+    </div>
+    <div id="webSearchNotice" style="display:none">
+      <div class="search-notice">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <span>웹 검색 자동 연동 — 최신 광통신 뉴스를 검색해 출처와 함께 초안을 생성합니다.</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="form-label">주제 / 제목 힌트</div>
+      <input type="text" id="topic" placeholder="예: 광 접속함체 신제품 소개" />
+    </div>
+    <div class="form-group">
+      <div class="form-label">키워드 (Enter로 추가)</div>
+      <div class="tag-input-wrap" id="tagWrap" onclick="document.getElementById('tagInput').focus()">
+        <input class="tag-text-input" id="tagInput" placeholder="키워드 입력 후 Enter" />
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="form-label">문체</div>
+      <div class="tone-grid">
+        <button class="tone-btn active" data-tone="professional" onclick="selectTone(this)">전문적</button>
+        <button class="tone-btn" data-tone="friendly" onclick="selectTone(this)">친근한</button>
+        <button class="tone-btn" data-tone="formal" onclick="selectTone(this)">격식체</button>
+        <button class="tone-btn" data-tone="casual" onclick="selectTone(this)">캐주얼</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="form-label">분량</div>
+      <select id="length">
+        <option value="short">짧게 (500자)</option>
+        <option value="medium" selected>보통 (1000자)</option>
+        <option value="long">길게 (1500자+)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <div class="form-label">추가 요청사항</div>
+      <textarea id="extra" rows="3" placeholder="특별히 포함할 내용, 제외할 내용 등"></textarea>
+    </div>
+    <button class="generate-btn" id="genBtn" onclick="generateDraft()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L19 9l-4.5 4.3 1.3 6-5.8-3.1L4 19.3l1.3-6L.8 9l5.1-.2z"/></svg>
+      초안 생성
+    </button>
+  </div>
+
+  <div class="editor-area">
+    <div class="editor-toolbar">
+      <div class="tab-bar">
+        <button class="tab active" id="tab-edit" onclick="switchTab('edit')">편집</button>
+        <button class="tab" id="tab-preview" onclick="switchTab('preview')">미리보기</button>
+      </div>
+      <div class="toolbar-right" id="toolbarActions" style="display:none">
+        <button class="tool-btn" onclick="regenSection('title')">↺ 제목 재생성</button>
+        <button class="tool-btn" onclick="regenSection('body')">↺ 본문 재생성</button>
+        <button class="tool-btn" onclick="copyAll()">⎘ 전체 복사</button>
+        <button class="tool-btn" onclick="sendToWordPress()">⊕ WordPress 발행</button>
+      </div>
+    </div>
+    <div id="debugArea" style="display:none">
+      <div class="debug-box"><div class="debug-label">오류 상세 내용</div><div id="debugMsg"></div></div>
+    </div>
+    <div id="editPanel" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+      <div id="emptyState" class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <p>카테고리와 주제를 입력하고<br>초안 생성을 눌러보세요</p>
+      </div>
+      <div id="loadingState" class="loading-state" style="display:none">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loadingText">AI가 초안을 작성하는 중...</div>
+        <div class="loading-step" id="loadingStep"></div>
+      </div>
+      <div id="draftContent" class="editor-scroll" style="display:none">
+        <div class="draft-content">
+          <div class="draft-section">
+            <div class="section-header">
+              <div class="section-label">제목</div>
+              <button class="regen-btn" onclick="regenSection('title')">↺ 재생성</button>
+            </div>
+            <div id="catBadgeWrap" style="margin-bottom:10px;"></div>
+            <input class="title-input" id="draftTitle" type="text" placeholder="제목이 생성됩니다" />
+          </div>
+          <div class="section-divider"></div>
+          <div class="draft-section">
+            <div class="section-header">
+              <div class="section-label">요약</div>
+              <button class="regen-btn" onclick="regenSection('summary')">↺ 재생성</button>
+            </div>
+            <textarea class="summary-box" id="draftSummary" rows="3"></textarea>
+          </div>
+          <div class="section-divider"></div>
+          <div class="draft-section">
+            <div class="section-header">
+              <div class="section-label">본문</div>
+              <button class="regen-btn" onclick="regenSection('body')">↺ 재생성</button>
+            </div>
+            <textarea class="body-editor" id="draftBody"></textarea>
+            <div class="char-count" id="charCount">0자</div>
+          </div>
+          <div class="section-divider"></div>
+          <div class="draft-section">
+            <div class="section-header">
+              <div class="section-label">해시태그</div>
+              <button class="regen-btn" onclick="regenSection('hashtags')">↺ 재생성</button>
+            </div>
+            <div class="hashtag-row" id="hashtagRow"></div>
+          </div>
+          <div id="sourcesSection" style="display:none">
+            <div class="section-divider"></div>
+            <div class="draft-section">
+              <div class="section-header"><div class="section-label">참고 출처</div></div>
+              <div class="sources-box" id="sourcesList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="previewPanel" class="preview-scroll" style="display:none">
+      <div class="preview-article" id="previewContent"></div>
+    </div>
+    <div class="status-bar">
+      <div><span class="status-dot"></span><span id="statusText">대기 중</span></div>
+      <div id="wordCount">—</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUBS={fttx:['광 접속함체','광 단자함','광 분배함','응용형/현장조립형 커넥터','기계식접속자/인입광 연결키트','개통공구/테스트 기기','포설장비/작업 환경 개선용','광접퍼코드/광어댑터/광감쇠기','광통신정보'],copper:['심선 접속자','IDC 보호기반/IDC 단자','포설장비/작업 환경 개선용'],lan:['RJ 모듈러잭'],ajwinside:['AJW 뉴스','AJW 사람들','AJW 정보통'],ajwproduct:['제품 Manual','제품 동영상','제품 카다로그','쇼핑몰 소식'],about:['통신시장 뉴스']};
+const MAIN_LABELS={fttx:'FTTX 솔루션',copper:'COPPER 솔루션',lan:'LAN 솔루션',ajwinside:'AJW 인사이드',ajwproduct:'AJW 제품',about:'About 통신'};
+const toneMap={professional:'전문적이고 신뢰감 있는',friendly:'친근하고 따뜻한',formal:'격식 있고 공식적인',casual:'캐주얼하고 편안한'};
+const lengthMap={short:'500자 내외의 짧은',medium:'1000자 내외의 적당한',long:'1500자 이상의 상세한'};
+const normalMsgs=['AI가 초안을 작성하는 중...','카테고리 특성을 반영하는 중...','문체를 다듬는 중...','해시태그를 생성하는 중...'];
+const webMsgs=['최신 광통신 뉴스를 검색하는 중...','검색 결과를 분석하는 중...','출처를 정리하는 중...','초안을 작성하는 중...'];
+let tags=[],currentTone='professional',hasDraft=false,savedSources=[];
+
+function showDebug(msg){document.getElementById('debugArea').style.display='block';document.getElementById('debugMsg').textContent=msg;}
+function hideDebug(){document.getElementById('debugArea').style.display='none';}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000);}
+function updateSubCat(){const v=document.getElementById('mainCat').value,sub=document.getElementById('subCat');sub.innerHTML='';if(!v){sub.disabled=true;sub.innerHTML='<option>대분류를 먼저 선택하세요</option>';document.getElementById('webSearchNotice').style.display='none';return;}sub.disabled=false;sub.innerHTML='<option value="">소분류 선택</option>'+SUBS[v].map(s=>'<option value="'+s+'">'+s+'</option>').join('');document.getElementById('webSearchNotice').style.display='none';}
+function checkWebSearch(){const sub=document.getElementById('subCat').value;document.getElementById('webSearchNotice').style.display=sub==='광통신정보'?'flex':'none';}
+document.getElementById('tagInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim()){e.preventDefault();addTag(e.target.value.trim());e.target.value='';}else if(e.key==='Backspace'&&!e.target.value&&tags.length)removeTag(tags.length-1);});
+document.getElementById('draftBody').addEventListener('input',()=>{const l=document.getElementById('draftBody').value.length;document.getElementById('charCount').textContent=l.toLocaleString()+'자';document.getElementById('wordCount').textContent=l.toLocaleString()+'자';});
+function addTag(t){if(tags.includes(t)||tags.length>=8)return;tags.push(t);renderTags();}
+function removeTag(i){tags.splice(i,1);renderTags();}
+function renderTags(){const wrap=document.getElementById('tagWrap'),inp=document.getElementById('tagInput');wrap.innerHTML='';tags.forEach((t,i)=>{const el=document.createElement('span');el.className='tag';el.innerHTML=t+'<button onclick="removeTag('+i+')" aria-label="삭제">×</button>';wrap.appendChild(el);});wrap.appendChild(inp);}
+function selectTone(btn){document.querySelectorAll('.tone-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');currentTone=btn.dataset.tone;}
+function switchTab(tab){document.getElementById('tab-edit').classList.toggle('active',tab==='edit');document.getElementById('tab-preview').classList.toggle('active',tab==='preview');document.getElementById('editPanel').style.display=tab==='edit'?'flex':'none';document.getElementById('previewPanel').style.display=tab==='preview'?'block':'none';if(tab==='preview'&&hasDraft)renderPreview();}
+function escHtml(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function renderPreview(){const main=document.getElementById('mainCat').value,sub=document.getElementById('subCat').value,title=document.getElementById('draftTitle').value,summary=document.getElementById('draftSummary').value,body=document.getElementById('draftBody').value,htags=Array.from(document.getElementById('hashtagRow').querySelectorAll('.hashtag')).map(h=>h.textContent),catLabel=main?(MAIN_LABELS[main]+(sub?' > '+sub:'')):'' ;let html=(catLabel?'<div class="cat-badge">'+escHtml(catLabel)+'</div>':'');if(sub==='광통신정보')html+='<span class="web-badge">🔍 웹 검색 기반</span>';html+='<h1>'+escHtml(title)+'</h1>'+(summary?'<div class="summary-lead">'+escHtml(summary)+'</div>':'')+'<div class="body-text">'+escHtml(body)+'</div>';html+=(htags.length?'<div class="hashtags">'+htags.map(t=>'<span class="hashtag">'+escHtml(t)+'</span>').join('')+'</div>':'');if(savedSources.length){html+='<div style="margin-top:28px;"><div style="font-size:11px;font-weight:700;color:#9b9890;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:12px;">참고 출처</div><div class="sources-box">';savedSources.forEach(s=>{html+='<div class="source-item"><div class="source-title">'+escHtml(s.title)+'</div>'+(s.url?'<div class="source-url">'+escHtml(s.url)+'</div>':'')+(s.desc?'<div class="source-desc">'+escHtml(s.desc)+'</div>':'')+'</div>';});html+='</div></div>';}document.getElementById('previewContent').innerHTML=html;}
+
+async function callAPI(messages,useWebSearch){
+  const body={model:'claude-sonnet-4-20250514',max_tokens:1500,messages};
+  if(useWebSearch)body.tools=[{type:'web_search_20250305',name:'web_search'}];
+  const res=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await res.json();
+  if(!res.ok)throw new Error('오류 '+res.status+': '+(data.error?.message||JSON.stringify(data)));
+  const textBlocks=data.content.filter(b=>b.type==='text');
+  if(!textBlocks.length)throw new Error('응답에 텍스트 없음. 블록 타입: '+data.content.map(b=>b.type).join(', '));
+  return textBlocks.map(b=>b.text).join('');
+}
+
+async function generateDraft(){
+  const mainVal=document.getElementById('mainCat').value,subVal=document.getElementById('subCat').value,topic=document.getElementById('topic').value.trim(),length=document.getElementById('length').value,extra=document.getElementById('extra').value.trim();
+  if(!mainVal){document.getElementById('statusText').textContent='대분류를 선택해주세요';return;}
+  if(!subVal){document.getElementById('statusText').textContent='소분류를 선택해주세요';return;}
+  if(!topic){document.getElementById('topic').focus();document.getElementById('statusText').textContent='주제를 입력해주세요';return;}
+  const isWeb=subVal==='광통신정보',catLabel=MAIN_LABELS[mainVal]+' > '+subVal;
+  hideDebug();document.getElementById('toolbarActions').style.display='none';document.getElementById('genBtn').disabled=true;document.getElementById('statusText').textContent='생성 중...';document.getElementById('emptyState').style.display='none';document.getElementById('loadingState').style.display='flex';document.getElementById('draftContent').style.display='none';savedSources=[];
+  const msgs=isWeb?webMsgs:normalMsgs;let mi=0;
+  document.getElementById('loadingText').textContent=msgs[0];document.getElementById('loadingStep').textContent=isWeb?'웹 검색 연동 활성화됨':'';
+  const timer=setInterval(()=>{document.getElementById('loadingText').textContent=msgs[mi++%msgs.length];},1800);
+  try{
+    const prompt=isWeb
+      ?`당신은 AJW 사내 블로그 콘텐츠 작가입니다. 웹 검색으로 최신 광통신 뉴스를 검색한 뒤 블로그 초안을 작성해주세요.\n검색어: "${topic} 광통신 뉴스 2025"\n\n조건:\n- 카테고리: ${catLabel}\n- 주제: ${topic}\n- 키워드: ${tags.length?tags.join(', '):'없음'}\n- 문체: ${toneMap[currentTone]} 스타일\n- 분량: ${lengthMap[length]}\n${extra?'- 추가 요청: '+extra:''}\n\n순수 JSON만 반환:\n{"title":"제목","summary":"2-3문장 요약","body":"본문(\\n\\n으로 단락 구분)","hashtags":["태그1","태그2","태그3","태그4","태그5"],"sources":[{"title":"출처제목","url":"https://...","desc":"한줄요약"}]}`
+      :`당신은 AJW 사내 블로그 콘텐츠 작가입니다.\n\n조건:\n- 카테고리: ${catLabel}\n- 주제: ${topic}\n- 키워드: ${tags.length?tags.join(', '):'없음'}\n- 문체: ${toneMap[currentTone]} 스타일\n- 분량: ${lengthMap[length]}\n${extra?'- 추가 요청: '+extra:''}\n\n순수 JSON만 반환:\n{"title":"제목","summary":"2-3문장 요약","body":"본문(\\n\\n으로 단락 구분)","hashtags":["태그1","태그2","태그3","태그4","태그5"]}`;
+    const raw=await callAPI([{role:'user',content:prompt}],isWeb);
+    const cleaned=raw.replace(/```json|```/g,'').trim(),match=cleaned.match(/\{[\s\S]*\}/),parsed=JSON.parse(match?match[0]:cleaned);
+    if(parsed.sources)savedSources=parsed.sources;
+    clearInterval(timer);applyDraft(parsed,catLabel,isWeb);
+  }catch(e){clearInterval(timer);document.getElementById('loadingState').style.display='none';document.getElementById('emptyState').style.display='flex';document.getElementById('statusText').textContent='오류 발생';showDebug(e.message||String(e));}
+  finally{document.getElementById('genBtn').disabled=false;}
+}
+
+function applyDraft(parsed,catLabel,isWeb){
+  let badges=catLabel?'<span class="cat-badge">'+escHtml(catLabel)+'</span>':'';
+  if(isWeb)badges+='<span class="web-badge">🔍 웹 검색 기반</span>';
+  document.getElementById('catBadgeWrap').innerHTML=badges;
+  document.getElementById('draftTitle').value=parsed.title||'';document.getElementById('draftSummary').value=parsed.summary||'';document.getElementById('draftBody').value=parsed.body||'';
+  const l=(parsed.body||'').length;document.getElementById('charCount').textContent=l.toLocaleString()+'자';document.getElementById('wordCount').textContent=l.toLocaleString()+'자';
+  document.getElementById('hashtagRow').innerHTML=(parsed.hashtags||[]).map(t=>'<span class="hashtag">#'+escHtml(t)+'</span>').join('');
+  const ss=document.getElementById('sourcesSection'),sl=document.getElementById('sourcesList');
+  if(savedSources.length){sl.innerHTML=savedSources.map(s=>'<div class="source-item"><div class="source-title">'+escHtml(s.title)+'</div>'+(s.url?'<div class="source-url">'+escHtml(s.url)+'</div>':'')+(s.desc?'<div class="source-desc">'+escHtml(s.desc)+'</div>':'')+'</div>').join('');ss.style.display='block';}
+  else ss.style.display='none';
+  document.getElementById('loadingState').style.display='none';document.getElementById('draftContent').style.display='block';document.getElementById('toolbarActions').style.display='flex';document.getElementById('statusText').textContent=isWeb?'웹 검색 기반 초안 생성 완료':'초안 생성 완료';hasDraft=true;
+}
+
+async function regenSection(section){
+  const mainVal=document.getElementById('mainCat').value,subVal=document.getElementById('subCat').value,catLabel=mainVal?(MAIN_LABELS[mainVal]+(subVal?' > '+subVal:'')):'' ,currentTitle=document.getElementById('draftTitle').value,currentBody=document.getElementById('draftBody').value,label={title:'제목',summary:'요약',body:'본문',hashtags:'해시태그'}[section];
+  document.getElementById('statusText').textContent=label+' 재생성 중...';
+  let p='';
+  if(section==='title')p='새 제목을 JSON으로만 반환.\n카테고리: '+catLabel+'\n본문: '+currentBody.slice(0,300)+'\n\n{"title":"새 제목"}';
+  else if(section==='summary')p='2-3문장 요약을 JSON으로만 반환.\n제목: '+currentTitle+'\n본문: '+currentBody.slice(0,400)+'\n\n{"summary":"요약"}';
+  else if(section==='body')p='블로그 본문을 새로 작성. 카테고리: '+catLabel+', 문체: '+toneMap[currentTone]+'\n제목: '+currentTitle+'\n\n{"body":"본문"}';
+  else if(section==='hashtags')p='해시태그 5개를 JSON으로만 반환.\n제목: '+currentTitle+'\n본문: '+currentBody.slice(0,300)+'\n\n{"hashtags":["태그1","태그2","태그3","태그4","태그5"]}';
+  try{const raw=await callAPI([{role:'user',content:p}],false),cleaned=raw.replace(/```json|```/g,'').trim(),match=cleaned.match(/\{[\s\S]*\}/),parsed=JSON.parse(match?match[0]:cleaned);
+  if(section==='title'&&parsed.title)document.getElementById('draftTitle').value=parsed.title;
+  else if(section==='summary'&&parsed.summary)document.getElementById('draftSummary').value=parsed.summary;
+  else if(section==='body'&&parsed.body){document.getElementById('draftBody').value=parsed.body;const l=parsed.body.length;document.getElementById('charCount').textContent=l.toLocaleString()+'자';document.getElementById('wordCount').textContent=l.toLocaleString()+'자';}
+  else if(section==='hashtags'&&parsed.hashtags)document.getElementById('hashtagRow').innerHTML=parsed.hashtags.map(t=>'<span class="hashtag">#'+escHtml(t)+'</span>').join('');
+  document.getElementById('statusText').textContent=label+' 재생성 완료';}
+  catch(e){document.getElementById('statusText').textContent='재생성 중 오류 발생';showDebug(e.message||String(e));}
+}
+
+function copyAll(){const title=document.getElementById('draftTitle').value,summary=document.getElementById('draftSummary').value,body=document.getElementById('draftBody').value,htags=Array.from(document.getElementById('hashtagRow').querySelectorAll('.hashtag')).map(h=>h.textContent).join(' ');let text=[title,'',summary,'',body,'',htags].join('\n');if(savedSources.length)text+='\n\n[참고 출처]\n'+savedSources.map(s=>s.title+(s.url?' - '+s.url:'')).join('\n');navigator.clipboard.writeText(text).then(()=>showToast('복사 완료!')).catch(()=>showToast('직접 선택해서 복사해주세요'));}
+
+async function sendToWordPress(){if(!hasDraft)return;const title=document.getElementById('draftTitle').value,summary=document.getElementById('draftSummary').value,body=document.getElementById('draftBody').value;if(!title||!body){document.getElementById('statusText').textContent='제목과 본문을 입력해주세요';return;}document.getElementById('statusText').textContent='WordPress에 발행 중...';document.getElementById('genBtn').disabled=true;try{await callAPI([{role:'user',content:'다음 블로그 초안을 WordPress에 임시저장(draft)으로 게시해줘.\n제목: '+title+'\n내용: '+summary+'\n\n'+body}],false);document.getElementById('statusText').textContent='WordPress 임시저장 완료';showToast('WordPress에 저장됨!');}catch(e){document.getElementById('statusText').textContent='WordPress 연동 오류';showDebug(e.message||String(e));}finally{document.getElementById('genBtn').disabled=false;}}
+</script>
+</body>
+</html>
